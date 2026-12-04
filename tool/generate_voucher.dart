@@ -1,74 +1,94 @@
 import 'dart:io';
+import 'dart:math';
+
 import 'package:laci/core/services/license_service.dart';
 
+const _validPlans = {'monthly', 'yearly', 'lifetime'};
+
 void main(List<String> args) {
-  stdout.writeln('==============================================');
-  stdout.writeln('   LACI POS PRO - VOUCHER CODE GENERATOR     ');
-  stdout.writeln('==============================================');
+  if (args.isEmpty || args.contains('-h') || args.contains('--help')) {
+    _printUsage();
+    exit(0);
+  }
 
-  String? plan;
-  String? orderId;
+  final plan = args.first.trim().toLowerCase();
+  if (!_validPlans.contains(plan)) {
+    stderr.writeln('Error: plan tidak valid "$plan".');
+    stderr.writeln('Pilih salah satu: monthly, yearly, lifetime.\n');
+    _printUsage();
+    exit(1);
+  }
 
-  if (args.length >= 2) {
-    plan = args[0].toLowerCase();
-    orderId = args[1].toUpperCase();
-  } else {
-    stdout.writeln('\nPilih Paket Langganan:');
-    stdout.writeln('  1. Bulanan  (30 Hari)');
-    stdout.writeln('  2. Tahunan  (365 Hari)');
-    stdout.writeln('  3. Lifetime (Permanen)');
-    stdout.write('Pilihan [1/2/3] (default 2): ');
-    final choice = stdin.readLineSync()?.trim();
+  String? customOrderId;
+  int count = 1;
 
-    if (choice == '1') {
-      plan = 'monthly';
-    } else if (choice == '3') {
-      plan = 'lifetime';
-    } else {
-      plan = 'yearly';
-    }
-
-    stdout.write('Masukkan ID Order / No. HP Merchant / Nama Toko (misal: INV001 / 0812): ');
-    orderId = stdin.readLineSync()?.trim().toUpperCase();
-    if (orderId == null || orderId.isEmpty) {
-      orderId = 'ORD${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+  for (var i = 1; i < args.length; i++) {
+    final arg = args[i];
+    if (arg == '--count' || arg == '-n') {
+      if (i + 1 >= args.length) {
+        stderr.writeln('Error: --count membutuhkan angka.');
+        exit(1);
+      }
+      final parsed = int.tryParse(args[++i]);
+      if (parsed == null || parsed < 1 || parsed > 100) {
+        stderr.writeln('Error: --count harus angka antara 1 sampai 100.');
+        exit(1);
+      }
+      count = parsed;
+    } else if (!arg.startsWith('-')) {
+      customOrderId ??= arg;
     }
   }
 
-  // Sanitize order ID to alphanumeric
-  orderId = orderId.replaceAll(RegExp(r'[^A-Z0-9]'), '');
-  if (orderId.isEmpty) orderId = 'ORD1';
+  final planLabel = switch (plan) {
+    'monthly' => 'Pro Bulanan (30 hari)',
+    'yearly' => 'Pro Tahunan (365 hari)',
+    _ => 'Pro Permanen (Lifetime)',
+  };
 
-  final voucherCode = LicenseService.generateVoucherCode(
-    plan: plan,
-    orderId: orderId,
-  );
+  stdout.writeln('=== Laci POS Voucher Generator ===');
+  stdout.writeln('Paket : $planLabel');
+  stdout.writeln('Jumlah: $count kode\n');
 
-  final planLabel = plan == 'monthly'
-      ? 'Bulanan (30 Hari)'
-      : plan == 'yearly'
-          ? 'Tahunan (365 Hari)'
-          : 'Lifetime (Permanen)';
+  final random = Random.secure();
+  for (var i = 0; i < count; i++) {
+    final orderId = customOrderId != null
+        ? (count == 1 ? customOrderId : '$customOrderId${i + 1}')
+        : _randomOrderId(random);
 
-  stdout.writeln('\n----------------------------------------------');
-  stdout.writeln('HASIL GENERATE KODE VOUCHER');
-  stdout.writeln('----------------------------------------------');
-  stdout.writeln('Paket       : $planLabel');
-  stdout.writeln('ID Order    : $orderId');
-  stdout.writeln('Kode Lisensi: $voucherCode');
-  stdout.writeln('----------------------------------------------');
-  stdout.writeln('\nTemplate Pesan WhatsApp untuk Pelanggan:');
-  stdout.writeln('----------------------------------------------');
-  stdout.writeln(
-    'Halo! Terima kasih telah berlangganan Laci POS Pro ($planLabel).\n\n'
-    'Berikut kode aktivasi lisensi Pro toko Anda:\n'
-    '*$voucherCode*\n\n'
-    'Cara aktivasi di aplikasi Laci POS:\n'
-    '1. Buka aplikasi Laci POS\n'
-    '2. Masuk ke menu "Pengaturan"\n'
-    '3. Pilih "Aktivasi Lisensi Pro"\n'
-    '4. Masukkan kode di atas lalu tekan "Aktivasi Sekarang"\n\n'
-    'Selamat menikmati seluruh fitur premium Laci POS!',
-  );
-  stdout.writeln('==============================================\n');
+    final code = LicenseService.generateVoucherCode(
+      plan: plan,
+      orderId: orderId,
+    );
+    final check = LicenseService.validateCode(code);
+    if (!check.isValid) {
+      stderr.writeln('Gagal memvalidasi kode yang dibuat: $code');
+      exit(1);
+    }
+
+    stdout.writeln('${i + 1}. $code');
+  }
+}
+
+String _randomOrderId(Random random) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return List.generate(6, (_) => chars[random.nextInt(chars.length)]).join();
+}
+
+void _printUsage() {
+  stdout.writeln('''
+Cara pakai:
+  dart run tool/generate_voucher.dart <plan> [orderId] [--count N]
+
+Parameter:
+  plan        : monthly | yearly | lifetime
+  orderId     : (opsional) ID pesanan/pembeli, mis. ORD001. Jika kosong, dibuat acak.
+  --count, -n : (opsional) jumlah kode yang ingin dibuat (1-100, default: 1)
+
+Contoh:
+  dart run tool/generate_voucher.dart monthly
+  dart run tool/generate_voucher.dart yearly ORD001
+  dart run tool/generate_voucher.dart yearly BATCH --count 5
+  dart run tool/generate_voucher.dart lifetime VIP01
+''');
 }

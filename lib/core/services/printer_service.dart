@@ -347,6 +347,26 @@ class PrinterService {
     final profile = await CapabilityProfile.load();
     final generator = Generator(paperSize, profile);
     final cfg = ReceiptSettingsService().config;
+    final isLarge = cfg.fontSize == ReceiptFontSize.large;
+
+    final bodyHeight = isLarge ? PosTextSize.size2 : PosTextSize.size1;
+    final bodyStyle = PosStyles(height: bodyHeight);
+    final bodyBoldStyle = PosStyles(bold: true, height: bodyHeight);
+    final bodyRightStyle = PosStyles(align: PosAlign.right, height: bodyHeight);
+    final bodyRightBoldStyle = PosStyles(
+      align: PosAlign.right,
+      bold: true,
+      height: bodyHeight,
+    );
+    final centerStyle = PosStyles(align: PosAlign.center, height: bodyHeight);
+    final centerBoldStyle = PosStyles(
+      align: PosAlign.center,
+      bold: true,
+      height: bodyHeight,
+    );
+    final subNoteStyle = PosStyles(
+      fontType: isLarge ? PosFontType.fontA : PosFontType.fontB,
+    );
 
     bytes += generator.setStyles(
       const PosStyles(
@@ -358,46 +378,47 @@ class PrinterService {
     );
     bytes += generator.text(businessInfo?.businessName ?? 'TOKO LACI POS');
 
-    bytes += generator.setStyles(const PosStyles(align: PosAlign.center));
+    bytes += generator.setStyles(centerStyle);
     if (cfg.headerMessage.trim().isNotEmpty) {
-      bytes += generator.text(cfg.headerMessage.trim());
+      bytes += generator.text(cfg.headerMessage.trim(), styles: centerStyle);
     }
     if (cfg.showAddress && businessInfo?.address != null) {
-      bytes += generator.text(businessInfo!.address!);
+      bytes += generator.text(businessInfo!.address!, styles: centerStyle);
     }
     if (cfg.showPhone && businessInfo?.phone != null) {
-      bytes += generator.text('Telp: ${businessInfo!.phone}');
+      bytes += generator.text('Telp: ${businessInfo!.phone}', styles: centerStyle);
     }
 
     bytes += generator.hr();
-    bytes += generator.text('No: ${transaction.transactionCode}');
+    bytes += generator.text('No: ${transaction.transactionCode}', styles: bodyStyle);
     bytes += generator.text(
       'Tgl: ${DateFormat('dd/MM/yyyy HH:mm').format(transaction.createdAt)}',
+      styles: bodyStyle,
     );
     if (cfg.showCashierName && transaction.createdBy.isNotEmpty) {
-      bytes += generator.text('Kasir: ${transaction.createdBy}');
+      bytes += generator.text('Kasir: ${transaction.createdBy}', styles: bodyStyle);
     }
     if (cfg.showCustomerName &&
         transaction.customerName != null &&
         transaction.customerName!.isNotEmpty) {
-      bytes += generator.text('Plg: ${transaction.customerName}');
+      bytes += generator.text('Plg: ${transaction.customerName}', styles: bodyStyle);
     }
     if (cfg.showTableNumber &&
         transaction.notes != null &&
         transaction.notes!.trim().isNotEmpty) {
-      bytes += generator.text('Tipe: ${transaction.notes!.trim()}');
+      bytes += generator.text(
+        'Tipe: ${transaction.notes!.trim()}',
+        styles: bodyStyle,
+      );
     }
     bytes += generator.hr();
 
     for (var item in transaction.items) {
-      bytes += generator.text(
-        item.displayName,
-        styles: const PosStyles(bold: true),
-      );
+      bytes += generator.text(item.displayName, styles: bodyBoldStyle);
       if (item.selectedModifiers.isNotEmpty) {
         bytes += generator.text(
           ' + ${item.modifiersDisplay}',
-          styles: const PosStyles(fontType: PosFontType.fontB),
+          styles: subNoteStyle,
         );
       }
       if (cfg.showItemNotes &&
@@ -405,79 +426,80 @@ class PrinterService {
           item.notes!.trim().isNotEmpty) {
         bytes += generator.text(
           ' * ${item.notes!.trim()}',
-          styles: const PosStyles(fontType: PosFontType.fontB),
+          styles: subNoteStyle,
         );
       }
       bytes += generator.row([
         PosColumn(
           text: '${item.quantity} x ${item.unitPrice.toInt()}',
           width: 8,
+          styles: bodyStyle,
         ),
         PosColumn(
           text: item.subtotal.toInt().toString(),
           width: 4,
-          styles: const PosStyles(align: PosAlign.right),
+          styles: bodyRightStyle,
         ),
       ]);
     }
 
     bytes += generator.hr();
     bytes += generator.row([
-      PosColumn(text: 'Subtotal', width: 8),
+      PosColumn(text: 'Subtotal', width: 8, styles: bodyStyle),
       PosColumn(
         text: transaction.subtotal.toInt().toString(),
         width: 4,
-        styles: const PosStyles(align: PosAlign.right),
+        styles: bodyRightStyle,
       ),
     ]);
     if (transaction.taxAmount > 0) {
       bytes += generator.row([
-        PosColumn(text: 'Pajak', width: 8),
+        PosColumn(text: 'Pajak', width: 8, styles: bodyStyle),
         PosColumn(
           text: transaction.taxAmount.toInt().toString(),
           width: 4,
-          styles: const PosStyles(align: PosAlign.right),
+          styles: bodyRightStyle,
         ),
       ]);
     }
     if (transaction.discountAmount > 0) {
       bytes += generator.row([
-        PosColumn(text: 'Diskon', width: 8),
+        PosColumn(text: 'Diskon', width: 8, styles: bodyStyle),
         PosColumn(
           text: '-${transaction.discountAmount.toInt()}',
           width: 4,
-          styles: const PosStyles(align: PosAlign.right),
+          styles: bodyRightStyle,
         ),
       ]);
     }
     bytes += generator.row([
-      PosColumn(text: 'Total', width: 8, styles: const PosStyles(bold: true)),
+      PosColumn(text: 'Total', width: 8, styles: bodyBoldStyle),
       PosColumn(
         text: transaction.totalAmount.toInt().toString(),
         width: 4,
-        styles: const PosStyles(align: PosAlign.right, bold: true),
+        styles: bodyRightBoldStyle,
       ),
     ]);
 
     bytes += generator.hr();
     for (var payment in transaction.payments) {
       bytes += generator.row([
-        PosColumn(text: payment.typeName, width: 8),
+        PosColumn(text: payment.typeName, width: 8, styles: bodyStyle),
         PosColumn(
           text: payment.amount.toInt().toString(),
           width: 4,
-          styles: const PosStyles(align: PosAlign.right),
+          styles: bodyRightStyle,
         ),
       ]);
     }
 
     if (transaction.changeAmount > 0) {
       bytes += generator.row([
-        PosColumn(text: 'Kembali', width: 8),
+        PosColumn(text: 'Kembali', width: 8, styles: bodyStyle),
         PosColumn(
           text: transaction.changeAmount.toInt().toString(),
           width: 4,
-          styles: const PosStyles(align: PosAlign.right),
+          styles: bodyRightStyle,
         ),
       ]);
     }
@@ -491,21 +513,15 @@ class PrinterService {
     bytes += generator.hr();
     bytes += generator.feed(1);
     if (cfg.footerMessage.trim().isNotEmpty) {
-      bytes += generator.text(
-        cfg.footerMessage.trim(),
-        styles: const PosStyles(align: PosAlign.center, bold: true),
-      );
+      bytes += generator.text(cfg.footerMessage.trim(), styles: centerBoldStyle);
     }
     if (cfg.footerNote.trim().isNotEmpty) {
-      bytes += generator.text(
-        cfg.footerNote.trim(),
-        styles: const PosStyles(align: PosAlign.center),
-      );
+      bytes += generator.text(cfg.footerNote.trim(), styles: centerStyle);
     }
     if (cfg.socialMediaOrWifi.trim().isNotEmpty) {
       bytes += generator.text(
         cfg.socialMediaOrWifi.trim(),
-        styles: const PosStyles(align: PosAlign.center),
+        styles: centerStyle,
       );
     }
 
@@ -515,9 +531,9 @@ class PrinterService {
       bytes += generator.feed(1);
       bytes += generator.text(
         'LACI POS - Sistem Kasir Modern',
-        styles: const PosStyles(
+        styles: PosStyles(
           align: PosAlign.center,
-          fontType: PosFontType.fontB,
+          fontType: isLarge ? PosFontType.fontA : PosFontType.fontB,
         ),
       );
     }

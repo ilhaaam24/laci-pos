@@ -37,9 +37,12 @@ class TransactionItemModel extends TransactionItem {
           : null,
       selectedModifiers: map['selectedModifiers'] != null
           ? (map['selectedModifiers'] as List)
-              .map((e) => ModifierOption.fromJson(
-                  Map<String, dynamic>.from(e as Map)))
-              .toList()
+                .map(
+                  (e) => ModifierOption.fromJson(
+                    Map<String, dynamic>.from(e as Map),
+                  ),
+                )
+                .toList()
           : const [],
       notes: map['notes'],
       maxStock: map['maxStock'] as int?,
@@ -115,9 +118,12 @@ class TransactionItemModel extends TransactionItem {
           : null,
       selectedModifiers: json['selectedModifiers'] != null
           ? (json['selectedModifiers'] as List)
-              .map((e) => ModifierOption.fromJson(
-                  Map<String, dynamic>.from(e as Map)))
-              .toList()
+                .map(
+                  (e) => ModifierOption.fromJson(
+                    Map<String, dynamic>.from(e as Map),
+                  ),
+                )
+                .toList()
           : const [],
       notes: json['notes'],
       maxStock: json['maxStock'] as int?,
@@ -280,21 +286,24 @@ class TransactionModel extends TransactionEntity {
       totalAmount: (data['totalAmount'] ?? 0).toDouble(),
       payments: data['payments'] != null
           ? (data['payments'] as List)
-              .map((e) => PaymentDetailModel.fromMap(e as Map<String, dynamic>))
-              .toList()
+                .map(
+                  (e) => PaymentDetailModel.fromMap(e as Map<String, dynamic>),
+                )
+                .toList()
           : [
               PaymentDetailModel(
                 type: PaymentType.values.firstWhere(
                   (e) =>
                       e.name.toLowerCase() ==
-                      (data['paymentMethod'] as String? ?? 'cash').toLowerCase(),
+                      (data['paymentMethod'] as String? ?? 'cash')
+                          .toLowerCase(),
                   orElse: () => PaymentType.cash,
                 ),
                 amount: (data['amountPaid'] ?? 0).toDouble(),
                 timestamp: data['createdAt'] != null
                     ? (data['createdAt'] as f_store.Timestamp).toDate()
                     : DateTime.now(),
-              )
+              ),
             ],
       paymentStatus: PaymentStatus.values.firstWhere(
         (e) => e.name == (data['paymentStatus'] ?? 'unpaid'),
@@ -415,21 +424,24 @@ class TransactionModel extends TransactionEntity {
       totalAmount: (json['totalAmount'] ?? 0).toDouble(),
       payments: json['payments'] != null
           ? (json['payments'] as List)
-              .map((e) => PaymentDetailModel.fromJson(e as Map<String, dynamic>))
-              .toList()
+                .map(
+                  (e) => PaymentDetailModel.fromJson(e as Map<String, dynamic>),
+                )
+                .toList()
           : [
               PaymentDetailModel(
                 type: PaymentType.values.firstWhere(
                   (e) =>
                       e.name.toLowerCase() ==
-                      (json['paymentMethod'] as String? ?? 'cash').toLowerCase(),
+                      (json['paymentMethod'] as String? ?? 'cash')
+                          .toLowerCase(),
                   orElse: () => PaymentType.cash,
                 ),
                 amount: (json['amountPaid'] ?? 0).toDouble(),
                 timestamp: json['createdAt'] != null
                     ? DateTime.parse(json['createdAt'])
                     : DateTime.now(),
-              )
+              ),
             ],
       paymentStatus: PaymentStatus.values.firstWhere(
         (e) => e.name == (json['paymentStatus'] ?? 'unpaid'),

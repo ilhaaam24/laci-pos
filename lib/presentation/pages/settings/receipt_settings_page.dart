@@ -29,6 +29,7 @@ class _ReceiptSettingsPageState extends State<ReceiptSettingsPage> {
   late bool _showLogo;
   String? _customLogoPath;
   late bool _showWatermark;
+  late ReceiptFontSize _fontSize;
   late TextEditingController _headerMsgController;
   late TextEditingController _footerMsgController;
   late TextEditingController _footerNoteController;
@@ -51,6 +52,7 @@ class _ReceiptSettingsPageState extends State<ReceiptSettingsPage> {
     _showLogo = cfg.showLogo;
     _customLogoPath = cfg.customLogoPath;
     _showWatermark = cfg.showWatermark;
+    _fontSize = cfg.fontSize;
     _headerMsgController = TextEditingController(text: cfg.headerMessage);
     _footerMsgController = TextEditingController(text: cfg.footerMessage);
     _footerNoteController = TextEditingController(text: cfg.footerNote);
@@ -77,6 +79,7 @@ class _ReceiptSettingsPageState extends State<ReceiptSettingsPage> {
     showLogo: _showLogo,
     customLogoPath: _customLogoPath,
     showWatermark: _showWatermark,
+    fontSize: _fontSize,
     headerMessage: _headerMsgController.text,
     footerMessage: _footerMsgController.text,
     footerNote: _footerNoteController.text,
@@ -161,6 +164,7 @@ class _ReceiptSettingsPageState extends State<ReceiptSettingsPage> {
         _showLogo = cfg.showLogo;
         _customLogoPath = cfg.customLogoPath;
         _showWatermark = cfg.showWatermark;
+        _fontSize = cfg.fontSize;
         _headerMsgController.text = cfg.headerMessage;
         _footerMsgController.text = cfg.footerMessage;
         _footerNoteController.text = cfg.footerNote;
@@ -319,6 +323,10 @@ class _ReceiptSettingsPageState extends State<ReceiptSettingsPage> {
             const SizedBox(height: 20),
           ],
 
+          // 1b. Font Size Selector
+          _buildFontSizeConfigCard(isDark),
+          const SizedBox(height: 16),
+
           // 2. Logo Section (Fitur PRO)
           _buildLogoConfigCard(businessInfo, isDark, isPro),
           const SizedBox(height: 16),
@@ -365,6 +373,143 @@ class _ReceiptSettingsPageState extends State<ReceiptSettingsPage> {
                 config: _currentConfig,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFontSizeConfigCard(bool isDark) {
+    final borderColor = isDark ? const Color(0xFF334155) : AppColors.border;
+    final textPrimary = isDark ? Colors.white : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? const Color(0xFF94A3B8) : AppColors.textSecondary;
+
+    Widget buildOption({
+      required ReceiptFontSize value,
+      required String title,
+      required String subtitle,
+      required double sampleSize,
+    }) {
+      final isSelected = _fontSize == value;
+      return Expanded(
+        child: InkWell(
+          onTap: () => setState(() => _fontSize = value),
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? (isDark ? Colors.white : AppColors.darkCharcoal)
+                  : (isDark
+                        ? const Color(0xFF0F172A)
+                        : AppColors.background),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected
+                    ? (isDark ? Colors.white : AppColors.darkCharcoal)
+                    : borderColor,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 24,
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: Text(
+                      'Aa',
+                      style: TextStyle(
+                        fontSize: sampleSize,
+                        fontWeight: FontWeight.w800,
+                        height: 1.0,
+                        color: isSelected
+                            ? (isDark ? AppColors.textPrimary : Colors.white)
+                            : AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected
+                        ? (isDark ? AppColors.textPrimary : Colors.white)
+                        : textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: isSelected
+                        ? (isDark
+                              ? AppColors.textSecondary
+                              : Colors.white.withValues(alpha: 0.78))
+                        : textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.format_size_rounded,
+                size: 20,
+                color: isDark
+                    ? const Color(0xFF60A5FA)
+                    : const Color(0xFF2563EB),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'UKURAN FONT STRUK',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                  color: textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              buildOption(
+                value: ReceiptFontSize.standard,
+                title: 'Standar',
+                subtitle: 'Ringkas & hemat kertas',
+                sampleSize: 15,
+              ),
+              const SizedBox(width: 10),
+              buildOption(
+                value: ReceiptFontSize.large,
+                title: 'Lebih Besar',
+                subtitle: 'Lebih jelas & mudah dibaca',
+                sampleSize: 20,
+              ),
+            ],
           ),
         ],
       ),
